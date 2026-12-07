@@ -7,6 +7,13 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [0.5.0](https://github.com/Fulton-Engineering-Services/py-pdf-builder/compare/v0.4.0...v0.5.0) (2026-12-07)
+
+
+### Features
+
+* add link_resolver passthrough to SingleMdConfig ([#9](https://github.com/Fulton-Engineering-Services/py-pdf-builder/issues/9)) ([4f0da42](https://github.com/Fulton-Engineering-Services/py-pdf-builder/commit/4f0da425ad4993db6aa30282a1c85bf7498bdebc))
+
 ## [0.4.0](https://github.com/Fulton-Engineering-Services/py-pdf-builder/compare/v0.3.0...v0.4.0) (2026-11-10)
 
 
