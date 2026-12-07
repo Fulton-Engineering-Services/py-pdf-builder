@@ -31,6 +31,7 @@ preface section on the page immediately after the cover.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date as date_cls
 from pathlib import Path
@@ -76,6 +77,21 @@ class SingleMdConfig:
             images, with graceful per-formula fallbacks in both cases.
         palette: Brand palette override.
         layout: Page geometry override.
+        link_resolver: Optional callable consulted for every
+            ``[text](url)`` markdown link, forwarded to
+            :func:`~fes_pdf_builder.markdown.parse_section_lines` and
+            thence to :func:`~fes_pdf_builder.text.fmt`. When it returns
+            a non-empty key for a URL, the link renders as a colored,
+            clickable INTERNAL PDF anchor targeting ``#<key>`` — the
+            mechanism that makes ``[X](#fragment)`` cross-references
+            navigable in the rendered PDF instead of degrading to plain
+            display text. Heading destinations are registered per
+            chapter as ``"<chapter_anchor>__<slug>"`` (see
+            :func:`~fes_pdf_builder.markdown.slugify_heading`), so a
+            resolver typically maps a fragment to the full key, e.g.
+            ``#dfu`` -> ``sec__glossary__dfu``. ``None`` (default)
+            preserves the historical behavior: schemeless links render
+            as display text only.
     """
 
     out_path: Path
@@ -92,6 +108,7 @@ class SingleMdConfig:
     math_mode: str = "legacy"
     palette: Palette | None = None
     layout: Layout | None = None
+    link_resolver: Callable[[str], str | None] | None = None
 
 
 def build_single_markdown_pdf(cfg: SingleMdConfig) -> Path:
@@ -172,6 +189,7 @@ def build_single_markdown_pdf(cfg: SingleMdConfig) -> Path:
                     math_renderer=math_renderer,
                     palette=p,
                     chapter_anchor=ch_anchor,
+                    link_resolver=cfg.link_resolver,
                     math_mode=cfg.math_mode,
                 )
             )
@@ -209,6 +227,7 @@ def build_single_markdown_pdf(cfg: SingleMdConfig) -> Path:
                     math_renderer=math_renderer,
                     palette=p,
                     chapter_anchor=preface_anchor,
+                    link_resolver=cfg.link_resolver,
                     math_mode=cfg.math_mode,
                 )
             )
