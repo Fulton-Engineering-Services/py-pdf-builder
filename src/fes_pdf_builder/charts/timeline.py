@@ -17,15 +17,19 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
 from ..branding import Layout, Palette, default_layout, default_palette
 from ._internals import (
-    _STATUS_COLORS_HEX,
     _fallback,
     _figure_to_rl_image,
     _hex,
+    _series_colors,
+    _status_color_map,
     _try_matplotlib,
 )
+from .refs import VSpan, draw_reference_lines
+from .style import ChartStyle
 
 
 def multi_panel_timeline(
@@ -35,10 +39,14 @@ def multi_panel_timeline(
     title: str = "",
     xlabel: str = "elapsed (seconds)",
     phase_boundaries: Sequence[Mapping[str, object]] | None = None,
+    status_colors: Mapping[str, str] | None = None,
+    spans: Sequence[VSpan] | None = None,
     width_pts: float | None = None,
     figure_height_in: float | None = None,
     layout: Layout | None = None,
     palette: Palette | None = None,
+    style: ChartStyle | None = None,
+    save_to: Path | None = None,
 ):
     """Stacked line-chart panels sharing the same x-axis.
 
@@ -67,8 +75,27 @@ def multi_panel_timeline(
 
             When ``duration`` is missing on every entry, falls back to
             the legacy rotated-label-on-first-panel layout.
+        status_colors: Optional ``{STATUS: hex}`` mapping for the phase
+            strip; ``None`` uses :func:`default_status_colors`. Extend
+            rather than replace with
+            ``default_status_colors() | {...}``.
+        spans: Optional event-window shadings drawn as ``axvspan`` on
+            every panel (label drawn once, on the top panel).
+        width_pts: Rendered width in points (default ``layout.frame_width``).
+        figure_height_in: Figure height in inches; defaults to the panel
+            count (+ strip track when phase boundaries carry durations).
+        layout: Layout or ``default_layout()``.
+        palette: Palette or ``default_palette()``.
+        style: Optional :class:`~fes_pdf_builder.charts.style.ChartStyle`
+            rendering knobs; ``None`` reproduces the historical hardcoded
+            rendering exactly.
+        save_to: Optional path; the rendered chart is written here (PNG at
+            ``style.dpi``, or SVG when ``style.vector``) before the
+            flowable is wrapped. Nothing is written on the text-fallback
+            paths.
 
-    Returns a single ReportLab :class:`Image` flowable.
+    Returns a single ReportLab flowable (raster :class:`Image`, vector
+    ``Drawing`` when ``style.vector``).
     """
     layout = layout or default_layout()
     palette = palette or default_palette()
@@ -81,6 +108,16 @@ def multi_panel_timeline(
 
     if not panels or not x:
         return _fallback("no data", palette=palette)
+
+    title_fs = style.title if style is not None else 11
+    label_fs = style.label if style is not None else 9
+    tick_fs = style.tick if style is not None else 8
+    annot_fs = style.annotation if style is not None else 7
+    panel_lw = style.line_width if style is not None else 1.2
+    grid_alpha = style.grid_alpha if style is not None else 0.35
+    grid_ls = style.grid_style if style is not None else "--"
+    grid_lw = 0.5 if style is not None else 0.4
+    status_map = _status_color_map(status_colors)
 
     has_strip = bool(phase_boundaries) and any(b.get("duration") for b in (phase_boundaries or []))
 
@@ -117,19 +154,23 @@ def multi_panel_timeline(
 
     text_color = _hex(palette.text_dark)
     grid_color = _hex(palette.slate_mid)
-    accent_colors = [
-        _hex(palette.blue),
-        _hex(palette.amber),
-        _hex(palette.navy),
-        _hex(palette.slate),
-        _hex(palette.accent_blue_dark),
-    ]
+
+    accent_colors = _series_colors(
+        style,
+        [
+            _hex(palette.blue),
+            _hex(palette.amber),
+            _hex(palette.navy),
+            _hex(palette.slate),
+            _hex(palette.accent_blue_dark),
+        ],
+    )
 
     # ── Phase strip ──────────────────────────────────────────────────────
     if has_strip and strip_ax is not None:
         strip_ax.set_ylim(0, 1)
         strip_ax.set_yticks([])
-        strip_ax.tick_params(axis="x", colors=text_color, labelsize=8)
+        strip_ax.tick_params(axis="x", colors=text_color, labelsize=tick_fs)
         for spine in ("top", "right", "left"):
             strip_ax.spines[spine].set_visible(False)
         strip_ax.spines["bottom"].set_color(grid_color)
@@ -157,7 +198,6 @@ def multi_panel_timeline(
         stagger_levels = [1.05, 1.55, 2.05]
 
         narrow_label_idx = 0
-        -float("inf")
         for b in phase_boundaries or []:
             try:
                 bx = float(b.get("x", 0.0))
@@ -166,7 +206,7 @@ def multi_panel_timeline(
                 continue
             name = str(b.get("name", ""))
             status = str(b.get("status", "")).upper()
-            color = _STATUS_COLORS_HEX.get(status, _hex(palette.blue))
+            color = status_map.get(status, _hex(palette.blue))
             # Floor very-thin bars to a tiny minimum so they're visible.
             visible_dur = dur if dur > 0 else max_x * 0.001 if max_x else 0.0
             strip_ax.barh(
@@ -192,7 +232,7 @@ def multi_panel_timeline(
                     name,
                     ha="center",
                     va="center",
-                    fontsize=7,
+                    fontsize=annot_fs,
                     color="white",
                     fontweight="bold",
                     clip_on=True,
@@ -209,7 +249,7 @@ def multi_panel_timeline(
                     rotation=30,
                     ha="left",
                     va="bottom",
-                    fontsize=6.5,
+                    fontsize=annot_fs - 0.5,
                     color=text_color,
                     bbox=dict(
                         boxstyle="round,pad=0.15",
@@ -233,15 +273,27 @@ def multi_panel_timeline(
     # ── Data panels ──────────────────────────────────────────────────────
     for i, panel in enumerate(panels):
         ax = axes[i]
-        ys = list(panel.get("y", []))  # type: ignore[arg-type]
+        ys = list(panel.get("y", []))
         label = str(panel.get("label", ""))
         color = str(panel.get("color", "") or accent_colors[i % len(accent_colors)])
-        ax.plot(list(x), ys, color=color, linewidth=1.2)
-        ax.set_ylabel(label, color=text_color, fontsize=9)
-        ax.tick_params(axis="both", colors=text_color, labelsize=8)
+        ax.plot(list(x), ys, color=color, linewidth=panel_lw)
+        if spans:
+            # Label each span once, on the top panel.
+            draw_reference_lines(
+                ax,
+                spans=spans,
+                line_color=text_color,
+                span_color=_hex(palette.blue),
+                label_color=text_color,
+                label_size=annot_fs,
+                label_spans=(i == 0),
+            )
+        ax.set_ylabel(label, color=text_color, fontsize=label_fs)
+        ax.tick_params(axis="both", colors=text_color, labelsize=tick_fs)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
-        ax.grid(color=grid_color, alpha=0.35, linestyle="--", linewidth=0.4)
+        if style is None or style.grid:
+            ax.grid(color=grid_color, alpha=grid_alpha, linestyle=grid_ls, linewidth=grid_lw)
 
         if phase_boundaries:
             for b in phase_boundaries:
@@ -270,7 +322,7 @@ def multi_panel_timeline(
                     rotation=45,
                     ha="left",
                     va="bottom",
-                    fontsize=6,
+                    fontsize=annot_fs - 1.0,
                     color=_hex(palette.slate),
                     bbox=dict(
                         boxstyle="round,pad=0.15",
@@ -280,11 +332,13 @@ def multi_panel_timeline(
                     ),
                 )
 
-    axes[-1].set_xlabel(xlabel, color=text_color, fontsize=9)
+    axes[-1].set_xlabel(xlabel, color=text_color, fontsize=label_fs)
     if title:
         # Title goes above the phase strip when present, otherwise above
         # the topmost panel.
-        fig.suptitle(title, color=_hex(palette.navy), fontsize=11, fontweight="bold")
+        fig.suptitle(title, color=_hex(palette.navy), fontsize=title_fs, fontweight="bold")
         fig.subplots_adjust(top=0.93 if has_strip else 0.95)
 
-    return _figure_to_rl_image(fig, width_pts=width_pts, layout=layout)
+    return _figure_to_rl_image(
+        fig, width_pts=width_pts, layout=layout, style=style, save_to=save_to
+    )

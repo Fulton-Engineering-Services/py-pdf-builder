@@ -17,15 +17,17 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
 from ..branding import Layout, Palette, default_layout, default_palette
 from ._internals import (
-    _STATUS_COLORS_HEX,
     _fallback,
     _figure_to_rl_image,
     _hex,
+    _status_color_map,
     _try_matplotlib,
 )
+from .style import ChartStyle
 
 
 def gantt_chart(
@@ -37,6 +39,9 @@ def gantt_chart(
     log_x: bool = False,
     layout: Layout | None = None,
     palette: Palette | None = None,
+    status_colors: Mapping[str, str] | None = None,
+    style: ChartStyle | None = None,
+    save_to: Path | None = None,
 ):
     """Horizontal-bar Gantt chart of phase timing.
 
@@ -50,6 +55,17 @@ def gantt_chart(
         log_x: Render the x-axis on a log scale (handy when one phase
             dwarfs the others, e.g. perplexity at 10000+ s vs dataset_pull
             at 0.4 s).
+        status_colors: Optional ``{STATUS: hex}`` mapping replacing the
+            default status colors; unknown statuses fall back to
+            ``palette.blue``. Extend rather than replace with
+            ``default_status_colors() | {...}``.
+        style: Optional :class:`~fes_pdf_builder.charts.style.ChartStyle`
+            rendering knobs; ``None`` reproduces the historical hardcoded
+            rendering exactly.
+        save_to: Optional path; the rendered chart is written here (PNG at
+            ``style.dpi``, or SVG when ``style.vector``) before the
+            flowable is wrapped. Nothing is written on the text-fallback
+            paths.
     """
     layout = layout or default_layout()
     palette = palette or default_palette()
@@ -66,6 +82,12 @@ def gantt_chart(
     n = len(phases)
     if figure_height_in is None:
         figure_height_in = max(2.0, 0.32 * n + 1.0)
+
+    title_fs = style.title if style is not None else 11
+    label_fs = style.label if style is not None else 9
+    tick_fs = style.tick if style is not None else 9
+    status_map = _status_color_map(status_colors)
+    edge = _hex(palette.text_dark) if style is None or style.bar_edge else "none"
 
     fig, ax = plt.subplots(figsize=(width_pts / 72.0, figure_height_in))
     text_color = _hex(palette.text_dark)
@@ -97,14 +119,14 @@ def gantt_chart(
     y_positions = list(range(n - 1, -1, -1))
 
     for i, (start, dur, status) in enumerate(zip(starts, durations, statuses)):
-        color = _STATUS_COLORS_HEX.get(status, _hex(palette.blue))
+        color = status_map.get(status, _hex(palette.blue))
         ax.barh(
             y_positions[i],
             dur,
             left=start,
             height=0.7,
             color=color,
-            edgecolor=text_color,
+            edgecolor=edge,
             linewidth=0.4,
         )
 
@@ -112,14 +134,21 @@ def gantt_chart(
         ax.set_xscale("symlog", linthresh=0.1)
 
     ax.set_yticks(y_positions)
-    ax.set_yticklabels(names, fontsize=9, color=text_color)
-    ax.tick_params(axis="x", colors=text_color, labelsize=9)
-    ax.set_xlabel("Cumulative wall-clock (seconds)", color=text_color, fontsize=9)
+    ax.set_yticklabels(names, fontsize=tick_fs, color=text_color)
+    ax.tick_params(axis="x", colors=text_color, labelsize=tick_fs)
+    ax.set_xlabel("Cumulative wall-clock (seconds)", color=text_color, fontsize=label_fs)
     if title:
-        ax.set_title(title, color=_hex(palette.navy), fontsize=11, fontweight="bold", pad=10)
+        ax.set_title(title, color=_hex(palette.navy), fontsize=title_fs, fontweight="bold", pad=10)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
-    ax.grid(axis="x", color=grid_color, alpha=0.4, linestyle="--", linewidth=0.5)
+    if style is None or style.grid:
+        ax.grid(
+            axis="x",
+            color=grid_color,
+            alpha=style.grid_alpha if style is not None else 0.4,
+            linestyle=style.grid_style if style is not None else "--",
+            linewidth=0.5,
+        )
 
     # Build a status legend (only for statuses we actually drew).
     seen = []
@@ -133,14 +162,17 @@ def gantt_chart(
         for s in seen:
             handles.append(
                 Patch(
-                    facecolor=_STATUS_COLORS_HEX.get(s, _hex(palette.blue)),
+                    facecolor=status_map.get(s, _hex(palette.blue)),
                     edgecolor=text_color,
                     linewidth=0.4,
                     label=s.title() if s else "—",
                 )
             )
-        ax.legend(handles=handles, loc="lower right", fontsize=8, frameon=False)
+        if style is None or style.legend:
+            ax.legend(handles=handles, loc="lower right", fontsize=8, frameon=False)
     except Exception:
         pass
 
-    return _figure_to_rl_image(fig, width_pts=width_pts, layout=layout)
+    return _figure_to_rl_image(
+        fig, width_pts=width_pts, layout=layout, style=style, save_to=save_to
+    )

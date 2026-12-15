@@ -43,8 +43,10 @@ Issues = "https://github.com/Fulton-Engineering-Services/py-pdf-builder/issues"
 Changelog = "https://github.com/Fulton-Engineering-Services/py-pdf-builder/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-# Bar, line, heatmap, Gantt and multi-panel-timeline charts.
-charts = ["matplotlib>=3.7,<4.0"]
+# Bar, line, area, scatter, heatmap, Gantt and multi-panel-timeline charts.
+# svglib converts matplotlib's SVG output to vector ReportLab Drawings
+# (ChartStyle.vector); charts degrade to PNG rasters without it.
+charts = ["matplotlib>=3.7,<4.0", "svglib>=2.2,<3.0"]
 # Mermaid (needs `dot` on PATH) + sequence diagram + math block renderers.
 diagrams = ["matplotlib>=3.7,<4.0"]
 # High-fidelity LaTeX math: ziamath vector display equations (svglib embeds

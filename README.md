@@ -146,7 +146,7 @@ extra):
 | `fes_pdf_builder.blocks` | `make_sidebar()`, `make_code_block()`, `make_md_table()`, `make_kv_table()`, `interpretation_box()`, `make_image()`, `make_image_block()` |
 | `fes_pdf_builder.toc` | `FigureRegistry`, `TocEntry`, `TocPart`, `toc_pages()`, `anchor_key()` |
 | `fes_pdf_builder.markdown` | `parse_section_lines()`, `parse_md_file()`, `split_md_by_h2()`, `MarkdownConfig` |
-| `fes_pdf_builder.charts` | `bar_chart()`, `grouped_bar_chart()`, `line_chart()`, `heatmap()`, `gantt_chart()`, `multi_panel_timeline()` |
+| `fes_pdf_builder.charts` | `bar_chart()`, `grouped_bar_chart()`, `horizontal_bar_chart()`, `stacked_bar_chart()`, `line_chart()`, `area_chart()`, `scatter_chart()`, `heatmap()`, `gantt_chart()`, `multi_panel_timeline()`, `ChartStyle`, `highres_style()`, `chart_color_cycle()`, `HLine`/`VLine`/`VSpan`, `register_unicode_fonts()`, `counter_increments()`/`counter_delta_rate()`, `default_status_colors()` |
 | `fes_pdf_builder.diagrams.mermaid` | `make_diagram_box()`, `has_graphviz()` |
 | `fes_pdf_builder.diagrams.sequence` | `parse_sequence()`, `render_sequence_png()` |
 | `fes_pdf_builder.diagrams.math` | `make_math_block()`, `render_latex_png()` |
@@ -155,6 +155,111 @@ extra):
 | `fes_pdf_builder.reports.single_markdown` | `build_single_markdown_pdf()`, `SingleMdConfig` |
 
 All of the above are also re-exported from the top-level `fes_pdf_builder` namespace.
+
+---
+
+## Charts
+
+Every chart helper returns a ReportLab flowable (raster `Image`, or a
+vector `Drawing` when `style.vector` is set and svglib is installed) or a
+small text fallback when matplotlib is unavailable. The fallback chain is
+**vector → PNG → text** and never raises.
+
+### ChartStyle
+
+```python
+from fes_pdf_builder.charts import ChartStyle, highres_style
+
+line_chart(xs, series, style=ChartStyle(dpi=300, cycle="colorblind", vector=True))
+```
+
+`ChartStyle` is a frozen, keyword-only dataclass; **field defaults equal
+the historical hardcoded rendering**, and `style=None` reproduces current
+behavior exactly (regression-tested invariant).
+
+| Field | Default | Controls |
+|---|---|---|
+| `dpi` | `150` | raster resolution (PNG embedding + `save_to`) |
+| `series_colors` | `None` | explicit hex colors per series index (wins over `cycle`) |
+| `cycle` | `"brand"` | named color cycle: `brand`, `colorblind` (Okabe-Ito), `mono`, `warm` |
+| `title` / `label` / `tick` / `annotation` | `11` / `9` / `9` / `7.5` | font sizes (pt) |
+| `grid` / `grid_style` / `grid_alpha` | `True` / `"--"` / `0.4` | background grid |
+| `legend` / `legend_position` | `True` / `"best"` | legend visibility + `loc` |
+| `marker` | `None` | `None` → per-series marker cycle; `"none"` → bare lines; else used for all series |
+| `line_width` | `1.5` | series line weight |
+| `bar_edge` | `True` | bar outlines |
+| `vector` | `False` | embed vector `Drawing` (SVG → svglib) instead of PNG |
+| `facecolor` | `"white"` | figure background |
+
+Color precedence with a style: explicit `series_colors` > named `cycle` >
+palette accents. `highres_style(dpi=300)` is a one-knob preset for
+print-quality charts.
+
+### Reference overlays & datetime axes
+
+```python
+from fes_pdf_builder.charts import HLine, VLine, VSpan
+
+line_chart(
+    timestamps,                      # datetime sequences accepted (date2num)
+    {"tokens / second": rates},      # units belong in the ylabel!
+    hlines=[HLine(window_mean, "window mean")],
+    vlines=[VLine(cutover, "k7 cutover")],
+    spans=[VSpan(post_start, post_end, label="post window")],
+)
+```
+
+`hlines`/`vlines`/`spans` are accepted by `line_chart`, `area_chart`,
+`scatter_chart`, and `multi_panel_timeline` (`spans`). `datetime` x-values
+are converted with `date2num` and auto-formatted; the float path is
+untouched. Reference coordinates live in the chart's **data space**: raw
+`datetime` refs are normalized automatically on datetime axes, but
+pre-converting with `matplotlib.dates.date2num` is equally valid and keeps
+caller intent explicit.
+
+### Counter transforms (units discipline)
+
+```python
+from fes_pdf_builder.charts import counter_delta_rate, counter_increments
+
+xs, rates = counter_delta_rate(samples)   # samples: (t, cumulative_value)
+line_chart(xs, {"tokens / second": rates})  # ← units in the ylabel
+```
+
+Both transforms are **per second** by default: `counter_delta_rate`
+divides each positive counter delta by elapsed *seconds*. Carry the units
+in the ylabel — a per-minute `*60` units bug has cost hours of debugging.
+Zero/negative-delta intervals (counter resets, flat stretches) are dropped
+by both, so the two functions stay x-aligned. Ratio-of-increments math
+stays caller-side (domain decisions belong to the consumer).
+
+### save_to sidecars
+
+Every chart function accepts `save_to: Path | None`. When set, the
+rendered chart is written there (PNG at `style.dpi`, or SVG when
+`style.vector`) before the flowable is wrapped — the library owns
+rendering, the consumer owns file layout and `make_image_block` embedding.
+Nothing is written on the text-fallback paths.
+
+### Unicode glyph coverage
+
+```python
+from fes_pdf_builder.charts import register_unicode_fonts
+
+register_unicode_fonts()  # → bool; idempotent; degrades to False, never raises
+```
+
+WinAnsi/Helvetica lacks glyphs study docs use (≫ ≈ → − ≥ ▸): ReportLab
+renders them as ■ **silently** — the build succeeds and the text is wrong.
+This registers matplotlib's DejaVu under the Helvetica family names the
+chassis styles use, so every style renders with full coverage. Call it
+once before building.
+
+### Status colors
+
+`gantt_chart` and `multi_panel_timeline` accept `status_colors`. Pass
+`default_status_colors() | {"MY_STATUS": "#hex"}` to **extend** rather
+than replace; unknown statuses fall back to palette blue.
 
 ---
 
@@ -188,6 +293,7 @@ build_doc(context, story_builder, palette=my_palette, layout=my_layout)
 | [`examples/minimal_report.py`](examples/minimal_report.py) | `build_doc` + cover + TOC + two chapters |
 | [`examples/single_markdown_report.py`](examples/single_markdown_report.py) | `build_single_markdown_pdf` from `tests/fixtures/sample.md` |
 | [`examples/charts_and_diagrams.py`](examples/charts_and_diagrams.py) | Bar, line, heatmap, Gantt + Mermaid flowchart in one PDF |
+| [`examples/charts_fidelity_showcase.py`](examples/charts_fidelity_showcase.py) | Full fidelity surface: styles, cycles, vector, new types, overlays, datetime, status colors, save_to + observability recipe |
 
 Run any example:
 
