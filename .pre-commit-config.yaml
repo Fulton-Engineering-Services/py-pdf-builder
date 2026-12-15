@@ -28,3 +28,11 @@ repos:
         args: ["src", "tests"]
         pass_filenames: false
         types: [python]
+
+      - id: file-length
+        name: file-length gate
+        language: system
+        entry: uv run python
+        args: ["tools/check_file_length.py"]
+        pass_filenames: false
+        types: [python]

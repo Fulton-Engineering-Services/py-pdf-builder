@@ -206,6 +206,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full developer workflow.
 uv sync --group dev
 uv run pytest
 uv run ruff check src tests examples
+uv run python tools/check_file_length.py
 uv run mypy src tests
 ```
 
