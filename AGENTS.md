@@ -24,6 +24,9 @@ projects.
 - All public symbols have docstrings.
 - Type-annotate everything; `mypy --strict` must pass.
 - Ruff `line-length = 100`, double quotes, LF endings.
+- Every Python file ≤ 500 lines. The ceiling is a trigger, not a target —
+  hitting it means the module owes a split. Check with
+  `uv run python tools/check_file_length.py`.
 - No `print()` in library code; use `logging` if status is needed.
 - Copyright header on every `.py` file:
 

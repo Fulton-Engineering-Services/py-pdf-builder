@@ -38,6 +38,9 @@ jobs:
       - name: Format check (ruff)
         run: uv run ruff format --check src tests examples
 
+      - name: File-length gate
+        run: uv run python tools/check_file_length.py
+
       - name: Type check (mypy)
         run: uv run mypy src tests
 

@@ -36,6 +36,9 @@ uv run ruff check src tests examples
 # Format check (CI gate)
 uv run ruff format --check src tests examples
 
+# File-length gate (CI gate)
+uv run python tools/check_file_length.py
+
 # Auto-format
 uv run ruff format src tests examples
 
@@ -49,7 +52,7 @@ uv run pytest
 uv build
 ```
 
-All five commands must pass before a PR is merged.
+All six commands must pass before a PR is merged.
 
 ---
 
