@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 
+import pytest
+
 from fes_pdf_builder.charts import (
     ChartStyle,
     HLine,
@@ -37,6 +39,7 @@ from fes_pdf_builder.toc import FigureRegistry
 
 
 def test_area_chart_unstacked_and_stacked() -> None:
+    pytest.importorskip("matplotlib")
     x = [0.0, 1.0, 2.0]
     f = area_chart(x, {"a": [1.0, 2.0, 1.0], "b": [0.5, 1.0, 2.0]}, title="area")
     assert f is not None
@@ -47,6 +50,7 @@ def test_area_chart_unstacked_and_stacked() -> None:
 
 
 def test_horizontal_bar_chart() -> None:
+    pytest.importorskip("matplotlib")
     f = horizontal_bar_chart(
         ["p50", "p95", "max"], [12.0, 40.0, 95.0], title="latency", xlabel="ms"
     )
@@ -62,6 +66,7 @@ def test_horizontal_bar_chart() -> None:
 
 
 def test_stacked_bar_chart() -> None:
+    pytest.importorskip("matplotlib")
     f = stacked_bar_chart(
         ["g1", "g2"], {"s1": [1.0, 2.0], "s2": [3.0, 1.0]}, title="composition"
     )
@@ -70,6 +75,7 @@ def test_stacked_bar_chart() -> None:
 
 
 def test_scatter_chart() -> None:
+    pytest.importorskip("matplotlib")
     f = scatter_chart([0.0, 1.0, 2.0], {"a": [1.0, 4.0, 2.0], "b": [2.0, 1.0, 3.0]})
     assert f is not None
     # marker="none" is ignored by scatter (falls back to the cycle).
@@ -78,6 +84,7 @@ def test_scatter_chart() -> None:
 
 
 def test_hline_vline_spans_on_line_chart() -> None:
+    pytest.importorskip("matplotlib")
     f = line_chart(
         [0.0, 1.0, 2.0, 3.0],
         {"throughput": [10.0, 12.0, 11.0, 13.0]},
@@ -98,6 +105,7 @@ def test_hline_vline_spans_on_line_chart() -> None:
 
 
 def test_line_chart_datetime_x() -> None:
+    pytest.importorskip("matplotlib")
     ts = [
         datetime(2026, 12, 14, 6, 8, 31, tzinfo=timezone.utc),
         datetime(2026, 12, 14, 7, 0, 0, tzinfo=timezone.utc),
@@ -122,6 +130,7 @@ def test_line_chart_datetime_x() -> None:
 
 
 def test_area_and_scatter_accept_datetime_x() -> None:
+    pytest.importorskip("matplotlib")
     ts = [
         datetime(2026, 12, 14, 6, 0, tzinfo=timezone.utc),
         datetime(2026, 12, 14, 7, 0, tzinfo=timezone.utc),
@@ -131,6 +140,7 @@ def test_area_and_scatter_accept_datetime_x() -> None:
 
 
 def test_timeline_spans_and_status_colors() -> None:
+    pytest.importorskip("matplotlib")
     x = [0.0, 1.0, 2.0, 3.0]
     panels = [{"label": "kv", "y": [1.0, 2.0, 3.0, 2.0]}]
     f = multi_panel_timeline(
@@ -152,6 +162,7 @@ def test_timeline_spans_and_status_colors() -> None:
 
 
 def test_gantt_unknown_status_falls_back_to_palette_blue() -> None:
+    pytest.importorskip("matplotlib")
     phases = [
         {"name": "pull", "status": "SUCCESS", "elapsed_s": 10.0},
         {"name": "run", "status": "MY_OWN", "elapsed_s": 5.0},
@@ -170,8 +181,8 @@ def test_register_chart_anchor_labels_new_types() -> None:
     assert len(figs) == 2
 
 
-def _anchor(figs: FigureRegistry, chart_type: str):
-    from fes_pdf_builder.charts import register_chart_anchor  # noqa: PLC0415
+def _anchor(figs: FigureRegistry, chart_type: str) -> object:
+    from fes_pdf_builder.charts import register_chart_anchor
     return register_chart_anchor(
         figs, chapter_title="Ch", chart_type=chart_type, title="t"
     )

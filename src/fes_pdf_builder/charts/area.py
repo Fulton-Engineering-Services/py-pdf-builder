@@ -17,7 +17,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import date
 from pathlib import Path
 
 from ..branding import Layout, Palette, default_layout, default_palette
@@ -35,7 +35,7 @@ from .style import ChartStyle
 
 
 def area_chart(
-    x: Sequence[float] | Sequence[datetime],
+    x: Sequence[float] | Sequence[date],
     series: Mapping[str, Sequence[float]],
     *,
     stacked: bool = False,
@@ -111,7 +111,6 @@ def area_chart(
     x_list, x_is_datetime = _resolve_x(x)
     series_items = list(series.items())
     line_width = style.line_width if style is not None else 1.5
-    stacked_has_data = False
 
     if stacked:
         if series_items:
@@ -122,7 +121,6 @@ def area_chart(
                 colors=[accent_colors[i % len(accent_colors)] for i in range(len(series_items))],
                 alpha=0.8,
             )
-            stacked_has_data = True
     else:
         for si, (name, ys) in enumerate(series_items):
             color = accent_colors[si % len(accent_colors)]
@@ -170,9 +168,9 @@ def area_chart(
             label_color=text_color,
             label_size=annot_fs,
         )
-    # A stacked chart with no series draws no labeled artists — skip the
+    # No series (or an empty stack) draws no labeled artists — skip the
     # legend call entirely (matplotlib warns on empty legends).
-    if (style is None or style.legend) and (not stacked or stacked_has_data):
+    if (style is None or style.legend) and series_items:
         ax.legend(
             loc=style.legend_position if style is not None else "best", fontsize=8, frameon=False
         )

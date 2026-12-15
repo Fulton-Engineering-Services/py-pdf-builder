@@ -37,6 +37,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 
+import matplotlib.dates as mdates
 from reportlab.platypus import HRFlowable, NextPageTemplate, PageBreak, Paragraph, Spacer
 
 from fes_pdf_builder import (
@@ -72,8 +73,6 @@ from fes_pdf_builder.charts import (
     scatter_chart,
     stacked_bar_chart,
 )
-from fes_pdf_builder.toc import TocEntry, TocPart, toc_pages
-import matplotlib.dates as mdates
 
 # A synthetic counter series: cumulative tokens over 12 hours, with a
 # treatment cutover at hour 6 (the shape the observability capstone uses).

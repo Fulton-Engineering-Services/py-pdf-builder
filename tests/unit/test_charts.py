@@ -18,6 +18,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+from pytest import MonkeyPatch
+
 from fes_pdf_builder.charts import (
     ChartStyle,
     bar_chart,
@@ -96,6 +99,7 @@ def test_register_chart_anchor_advances_registry() -> None:
 
 def test_style_none_preserves_historic_rendering() -> None:
     """The backward-compat invariant: ``style=None`` ≡ current behavior."""
+    pytest.importorskip("matplotlib")
     f_none = line_chart([0.0, 1.0, 2.0], {"a": [1.0, 2.0, 3.0]}, title="t")
     assert type(f_none).__name__ == "Image"
     # An explicit default-constructed ChartStyle renders the same shape of
@@ -114,8 +118,9 @@ def test_style_none_preserves_historic_rendering() -> None:
     assert multi_panel_timeline([0.0, 1.0], [{"label": "l", "y": [1.0, 2.0]}]) is not None
 
 
-def test_vector_falls_back_to_png_when_svglib_missing(monkeypatch) -> None:
+def test_vector_falls_back_to_png_when_svglib_missing(monkeypatch: MonkeyPatch) -> None:
     """vector=True degrades to a PNG raster when svglib cannot be imported."""
+    pytest.importorskip("matplotlib")
     import builtins
 
     real_import = builtins.__import__
@@ -134,8 +139,10 @@ def test_vector_falls_back_to_png_when_svglib_missing(monkeypatch) -> None:
     assert type(f).__name__ == "Image"
 
 
-def test_vector_falls_back_to_png_when_svg_parse_fails(monkeypatch) -> None:
+def test_vector_falls_back_to_png_when_svg_parse_fails(monkeypatch: MonkeyPatch) -> None:
     """svg2rlg returning None also degrades to the PNG raster path."""
+    pytest.importorskip("matplotlib")
+    pytest.importorskip("svglib")
     import svglib.svglib as svglib_mod
 
     monkeypatch.setattr(svglib_mod, "svg2rlg", lambda buf: None)
@@ -148,6 +155,7 @@ def test_vector_falls_back_to_png_when_svg_parse_fails(monkeypatch) -> None:
 
 
 def test_save_to_writes_png_sidecar(tmp_path: Path) -> None:
+    pytest.importorskip("matplotlib")
     out = tmp_path / "nested" / "chart.png"
     f = line_chart([0.0, 1.0], {"a": [1.0, 2.0]}, save_to=out)
     assert type(f).__name__ == "Image"
@@ -158,6 +166,8 @@ def test_save_to_writes_png_sidecar(tmp_path: Path) -> None:
 
 
 def test_save_to_writes_svg_sidecar_when_vector(tmp_path: Path) -> None:
+    pytest.importorskip("matplotlib")
+    pytest.importorskip("svglib")
     out = tmp_path / "chart.svg"
     f = line_chart([0.0, 1.0], {"a": [1.0, 2.0]}, style=ChartStyle(vector=True), save_to=out)
     assert type(f).__name__ == "Drawing"

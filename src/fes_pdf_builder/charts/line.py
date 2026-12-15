@@ -17,7 +17,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from datetime import datetime
+from datetime import date
 from pathlib import Path
 
 from ..branding import Layout, Palette, default_layout, default_palette
@@ -35,7 +35,7 @@ from .style import ChartStyle
 
 
 def line_chart(
-    x: Sequence[float] | Sequence[datetime],
+    x: Sequence[float] | Sequence[date],
     series: Mapping[str, Sequence[float]],
     *,
     title: str = "",

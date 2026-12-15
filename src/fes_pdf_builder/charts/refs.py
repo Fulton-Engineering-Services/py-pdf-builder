@@ -35,8 +35,8 @@ explicit.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import date, datetime
 from dataclasses import dataclass
+from datetime import date, datetime
 
 __all__ = ["HLine", "VLine", "VSpan", "draw_reference_lines"]
 
@@ -49,7 +49,7 @@ class HLine:
     drawn at the right end of the line.
     """
 
-    value: float
+    value: float | datetime | date
     label: str = ""
     color: str | None = None
     linestyle: str = "--"
@@ -64,7 +64,7 @@ class VLine:
     drawn at the top of the line.
     """
 
-    x: float
+    x: float | datetime | date
     label: str = ""
     color: str | None = None
     linestyle: str = "--"
@@ -79,8 +79,8 @@ class VSpan:
     top center of the span.
     """
 
-    start: float
-    end: float
+    start: float | datetime | date
+    end: float | datetime | date
     color: str | None = None
     alpha: float = 0.08
     label: str = ""

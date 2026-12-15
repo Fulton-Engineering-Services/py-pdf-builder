@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from dataclasses import FrozenInstanceError
 
+import pytest
+
 from fes_pdf_builder.charts import (
     ChartStyle,
     bar_chart,
@@ -108,6 +110,7 @@ def test_marker_for_semantics() -> None:
 
 
 def test_style_changes_rendering_and_none_preserves_it() -> None:
+    pytest.importorskip("matplotlib")
     # A styled render succeeds and honors legend=False (no exception path).
     f_styled = line_chart(
         [0.0, 1.0, 2.0],
