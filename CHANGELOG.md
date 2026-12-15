@@ -7,6 +7,13 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [0.6.0](https://github.com/Fulton-Engineering-Services/py-pdf-builder/compare/v0.5.0...v0.6.0) (2026-12-15)
+
+
+### Features
+
+* chart fidelity — style system, vector embedding, new chart types, refs, transforms, fonts, status colors, save_to ([#12](https://github.com/Fulton-Engineering-Services/py-pdf-builder/issues/12)) ([e9ca2fb](https://github.com/Fulton-Engineering-Services/py-pdf-builder/commit/e9ca2fbf87a203757cdc32ca5153b85f07cf07e7))
+
 ## [0.5.0](https://github.com/Fulton-Engineering-Services/py-pdf-builder/compare/v0.4.0...v0.5.0) (2026-12-07)
 
 
