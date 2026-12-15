@@ -67,9 +67,7 @@ def test_horizontal_bar_chart() -> None:
 
 def test_stacked_bar_chart() -> None:
     pytest.importorskip("matplotlib")
-    f = stacked_bar_chart(
-        ["g1", "g2"], {"s1": [1.0, 2.0], "s2": [3.0, 1.0]}, title="composition"
-    )
+    f = stacked_bar_chart(["g1", "g2"], {"s1": [1.0, 2.0], "s2": [3.0, 1.0]}, title="composition")
     assert f is not None
     assert stacked_bar_chart([], {"s1": []}) is not None  # no-data fallback
 
@@ -183,9 +181,8 @@ def test_register_chart_anchor_labels_new_types() -> None:
 
 def _anchor(figs: FigureRegistry, chart_type: str) -> object:
     from fes_pdf_builder.charts import register_chart_anchor
-    return register_chart_anchor(
-        figs, chapter_title="Ch", chart_type=chart_type, title="t"
-    )
+
+    return register_chart_anchor(figs, chapter_title="Ch", chart_type=chart_type, title="t")
 
 
 def test_counter_increments_reexported() -> None:

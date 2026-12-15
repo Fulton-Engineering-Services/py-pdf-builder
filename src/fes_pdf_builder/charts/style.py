@@ -129,9 +129,7 @@ def chart_color_cycle(name: str) -> list[str]:
         return list(_CYCLES[name])
     except KeyError:
         valid = ", ".join(sorted(_CYCLES))
-        raise ValueError(
-            f"unknown chart color cycle {name!r}; expected one of: {valid}"
-        ) from None
+        raise ValueError(f"unknown chart color cycle {name!r}; expected one of: {valid}") from None
 
 
 def highres_style(dpi: int = 300) -> ChartStyle:

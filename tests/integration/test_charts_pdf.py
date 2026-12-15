@@ -109,9 +109,7 @@ def test_save_to_sidecars_written_beside_pdf(tmp_path: Path) -> None:
     png = tmp_path / "charts" / "line.png"
     svg = tmp_path / "charts" / "line.svg"
     f_png = line_chart([0.0, 1.0], {"a": [1.0, 2.0]}, save_to=png)
-    f_svg = line_chart(
-        [0.0, 1.0], {"a": [1.0, 2.0]}, style=ChartStyle(vector=True), save_to=svg
-    )
+    f_svg = line_chart([0.0, 1.0], {"a": [1.0, 2.0]}, style=ChartStyle(vector=True), save_to=svg)
     assert type(f_png).__name__ == "Image"
     assert type(f_svg).__name__ == "Drawing"
     assert png.is_file() and png.stat().st_size > 0

@@ -155,9 +155,7 @@ def draw_reference_lines(
             )
     for vl in vlines or ():
         color = vl.color or line_color
-        ax.axvline(
-            _x_num(ax, vl.x), color=color, linestyle=vl.linestyle, linewidth=vl.width
-        )
+        ax.axvline(_x_num(ax, vl.x), color=color, linestyle=vl.linestyle, linewidth=vl.width)
         if vl.label:
             ylim = ax.get_ylim()
             ax.text(

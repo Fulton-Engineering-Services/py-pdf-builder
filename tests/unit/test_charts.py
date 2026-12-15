@@ -104,17 +104,13 @@ def test_style_none_preserves_historic_rendering() -> None:
     assert type(f_none).__name__ == "Image"
     # An explicit default-constructed ChartStyle renders the same shape of
     # flowable (defaults equal the historical hardcoded values).
-    f_default = line_chart(
-        [0.0, 1.0, 2.0], {"a": [1.0, 2.0, 3.0]}, title="t", style=ChartStyle()
-    )
+    f_default = line_chart([0.0, 1.0, 2.0], {"a": [1.0, 2.0, 3.0]}, title="t", style=ChartStyle())
     assert type(f_default).__name__ == "Image"
     # Every legacy chart still renders with style=None.
     assert bar_chart(["a"], [1.0]) is not None
     assert grouped_bar_chart(["g"], {"s": [1.0]}) is not None
     assert heatmap(["r"], ["c"], [[1.0]]) is not None
-    assert (
-        gantt_chart([{"name": "p", "status": "SUCCESS", "elapsed_s": 1.0}]) is not None
-    )
+    assert gantt_chart([{"name": "p", "status": "SUCCESS", "elapsed_s": 1.0}]) is not None
     assert multi_panel_timeline([0.0, 1.0], [{"label": "l", "y": [1.0, 2.0]}]) is not None
 
 

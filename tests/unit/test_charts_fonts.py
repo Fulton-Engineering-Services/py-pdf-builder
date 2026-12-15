@@ -66,9 +66,7 @@ def test_register_unicode_fonts_family_names_cover_chassis(monkeypatch: MonkeyPa
     monkeypatch.setattr(
         pdfmetrics, "registerFont", lambda font: registered.append(getattr(font, "fontName", "?"))
     )
-    monkeypatch.setattr(
-        pdfmetrics, "registerFontFamily", lambda *args, **kwargs: None
-    )
+    monkeypatch.setattr(pdfmetrics, "registerFontFamily", lambda *args, **kwargs: None)
     # Order-independence: force the loop to run even if names are
     # already registered process-wide by an earlier test.
     monkeypatch.setattr(pdfmetrics, "getRegisteredFontNames", lambda: set())
