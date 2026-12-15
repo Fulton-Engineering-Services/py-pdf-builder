@@ -179,7 +179,9 @@ def line_chart(
             label_size=annot_fs,
         )
     if style is None or style.legend:
-        ax.legend(loc=style.legend_position if style is not None else "best", fontsize=8, frameon=False)
+        ax.legend(
+            loc=style.legend_position if style is not None else "best", fontsize=8, frameon=False
+        )
 
     # Per-point value labels.
     if annotate_points:

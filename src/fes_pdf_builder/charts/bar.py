@@ -242,7 +242,9 @@ def grouped_bar_chart(
             linewidth=0.5,
         )
     if style is None or style.legend:
-        ax.legend(loc=style.legend_position if style is not None else "best", fontsize=8, frameon=False)
+        ax.legend(
+            loc=style.legend_position if style is not None else "best", fontsize=8, frameon=False
+        )
 
     return _figure_to_rl_image(
         fig, width_pts=width_pts, layout=layout, style=style, save_to=save_to
@@ -452,7 +454,9 @@ def stacked_bar_chart(
             linewidth=0.5,
         )
     if style is None or style.legend:
-        ax.legend(loc=style.legend_position if style is not None else "best", fontsize=8, frameon=False)
+        ax.legend(
+            loc=style.legend_position if style is not None else "best", fontsize=8, frameon=False
+        )
 
     return _figure_to_rl_image(
         fig, width_pts=width_pts, layout=layout, style=style, save_to=save_to
