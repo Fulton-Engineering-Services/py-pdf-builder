@@ -23,11 +23,19 @@ Three small dataclasses describe the overlays the chart helpers accept:
 :func:`draw_reference_lines` renders any combination onto one matplotlib
 axes; the line, area, scatter, and timeline chart helpers call it for their
 ``hlines`` / ``vlines`` / ``spans`` kwargs.
+
+Coordinates are in the chart's **data space**. On a ``datetime`` x-axis
+the chart converts x to ``date2num`` floats before drawing; raw
+``datetime`` reference values are normalized to that space automatically
+by :func:`draw_reference_lines`, but pre-converting with
+``matplotlib.dates.date2num`` is equally valid and keeps caller intent
+explicit.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import date, datetime
 from dataclasses import dataclass
 
 __all__ = ["HLine", "VLine", "VSpan", "draw_reference_lines"]
@@ -78,6 +86,24 @@ class VSpan:
     label: str = ""
 
 
+def _x_num(ax, value):
+    """Normalize a reference x coordinate to the axes' numeric space.
+
+    Charts with a ``datetime`` x-axis convert to ``date2num`` floats before
+    drawing, so a raw ``datetime`` reference would sit on the wrong space.
+    On date axes matplotlib converts back; on plain numeric axes the value
+    passes through untouched.
+    """
+    if isinstance(value, (datetime, date)):
+        import matplotlib.dates as mdates
+
+        try:
+            return float(mdates.date2num(value))
+        except ValueError:
+            return value
+    return value
+
+
 def draw_reference_lines(
     ax,
     *,
@@ -97,13 +123,15 @@ def draw_reference_lines(
     labels (multi-panel charts label their spans once).
     """
     for sp in spans or ():
-        ax.axvspan(sp.start, sp.end, color=sp.color or span_color, alpha=sp.alpha)
+        ax.axvspan(
+            _x_num(ax, sp.start), _x_num(ax, sp.end), color=sp.color or span_color, alpha=sp.alpha
+        )
     if label_spans:
         ylim = ax.get_ylim()
         for sp in spans or ():
             if sp.label:
                 ax.text(
-                    (sp.start + sp.end) / 2.0,
+                    (_x_num(ax, sp.start) + _x_num(ax, sp.end)) / 2.0,
                     ylim[1],
                     sp.label,
                     ha="center",
@@ -127,11 +155,13 @@ def draw_reference_lines(
             )
     for vl in vlines or ():
         color = vl.color or line_color
-        ax.axvline(vl.x, color=color, linestyle=vl.linestyle, linewidth=vl.width)
+        ax.axvline(
+            _x_num(ax, vl.x), color=color, linestyle=vl.linestyle, linewidth=vl.width
+        )
         if vl.label:
             ylim = ax.get_ylim()
             ax.text(
-                vl.x,
+                _x_num(ax, vl.x),
                 ylim[1],
                 vl.label,
                 ha="left",

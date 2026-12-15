@@ -16,7 +16,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fes_pdf_builder.charts import (
+    ChartStyle,
     bar_chart,
     gantt_chart,
     grouped_bar_chart,
@@ -89,3 +92,74 @@ def test_register_chart_anchor_advances_registry() -> None:
     assert len(figs) == 1
     assert figs.entries[0].fig_key == "fig_001"
     assert anchor.__class__.__name__ == "FigureAnchor"
+
+
+def test_style_none_preserves_historic_rendering() -> None:
+    """The backward-compat invariant: ``style=None`` ≡ current behavior."""
+    f_none = line_chart([0.0, 1.0, 2.0], {"a": [1.0, 2.0, 3.0]}, title="t")
+    assert type(f_none).__name__ == "Image"
+    # An explicit default-constructed ChartStyle renders the same shape of
+    # flowable (defaults equal the historical hardcoded values).
+    f_default = line_chart(
+        [0.0, 1.0, 2.0], {"a": [1.0, 2.0, 3.0]}, title="t", style=ChartStyle()
+    )
+    assert type(f_default).__name__ == "Image"
+    # Every legacy chart still renders with style=None.
+    assert bar_chart(["a"], [1.0]) is not None
+    assert grouped_bar_chart(["g"], {"s": [1.0]}) is not None
+    assert heatmap(["r"], ["c"], [[1.0]]) is not None
+    assert (
+        gantt_chart([{"name": "p", "status": "SUCCESS", "elapsed_s": 1.0}]) is not None
+    )
+    assert multi_panel_timeline([0.0, 1.0], [{"label": "l", "y": [1.0, 2.0]}]) is not None
+
+
+def test_vector_falls_back_to_png_when_svglib_missing(monkeypatch) -> None:
+    """vector=True degrades to a PNG raster when svglib cannot be imported."""
+    import builtins
+
+    real_import = builtins.__import__
+
+    def _no_svglib(name, *args, **kwargs):
+        if name.startswith("svglib"):
+            raise ImportError("svglib not installed (simulated)")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", _no_svglib)
+    f = line_chart(
+        [0.0, 1.0, 2.0],
+        {"a": [1.0, 2.0, 3.0]},
+        style=ChartStyle(vector=True),
+    )
+    assert type(f).__name__ == "Image"
+
+
+def test_vector_falls_back_to_png_when_svg_parse_fails(monkeypatch) -> None:
+    """svg2rlg returning None also degrades to the PNG raster path."""
+    import svglib.svglib as svglib_mod
+
+    monkeypatch.setattr(svglib_mod, "svg2rlg", lambda buf: None)
+    f = line_chart(
+        [0.0, 1.0, 2.0],
+        {"a": [1.0, 2.0, 3.0]},
+        style=ChartStyle(vector=True),
+    )
+    assert type(f).__name__ == "Image"
+
+
+def test_save_to_writes_png_sidecar(tmp_path: Path) -> None:
+    out = tmp_path / "nested" / "chart.png"
+    f = line_chart([0.0, 1.0], {"a": [1.0, 2.0]}, save_to=out)
+    assert type(f).__name__ == "Image"
+    assert out.is_file()
+    assert out.stat().st_size > 0
+    # PNG magic bytes.
+    assert out.read_bytes()[:4] == b"\x89PNG"
+
+
+def test_save_to_writes_svg_sidecar_when_vector(tmp_path: Path) -> None:
+    out = tmp_path / "chart.svg"
+    f = line_chart([0.0, 1.0], {"a": [1.0, 2.0]}, style=ChartStyle(vector=True), save_to=out)
+    assert type(f).__name__ == "Drawing"
+    assert out.is_file()
+    assert b"<svg" in out.read_bytes()[:200]
